@@ -1,0 +1,12 @@
+# Which slow CI groups a pull request starts (STANDARD.md 1.2). Regexes over changed paths.
+ignore: ['^docs/', '\.md$', '^regression/', '^\.claude/', '^LICENSE$', '^examples/', '\.csv$']   # start nothing slow
+shared: ['^\.github/workflows/', '^\.github/scripts/(changes|check_versions)\.py$']              # start every group
+groups:
+  # The C++ DSP core against the Python analyzer, the USB audio parser tests.
+  host: ['^esp32/lib/', '^esp32/host/', '^watchgrapher/(dsp|analysis|audio|calibers)\.py$', '^tools/synth\.py$']
+  # Both firmware builds and the installer site.
+  firmware: ['^esp32/', '^VERSION$', '^\.github/scripts/make_site\.py$']
+  lockfiles: ['^requirements.*\.txt$']
+  # Everything else under watchgrapher/ and tools/ is covered by the quick checks (selftest, sync check).
+  desktop: ['^watchgrapher/', '^tools/', '^run\.bat$', '^\.github/scripts/']
+# A changed file that matches nothing above starts every group (safe default).

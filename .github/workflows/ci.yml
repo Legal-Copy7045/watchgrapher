@@ -1,0 +1,236 @@
+# CI per the project standard (github.com/Legal-Copy7045/project-standards, STANDARD.md section 1).
+#  - pull request: nothing while a draft; then the quick checks, and each slow group (host DSP tests, firmware
+#    build) only when its files changed;
+#  - push to main: the private-terms check, and the release path when VERSION has no v<VERSION> tag yet: build and
+#    attest the firmware, tag and publish the GitHub Release, then deploy the web installer -- so devices and the
+#    installer only ever see released firmware (nothing is re-tested: the pull request already was);
+#  - weekly (Sunday 03:47 UTC) and by hand: everything, full-history secret scan, dependency audit; publishes nothing
+#    (workflow_dispatch with release: true on main retries a release).
+# ci-result is the only required check.
+name: CI
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "47 3 * * 0"        # Sunday: watchgrapher's slot from STANDARD.md 1.6
+  workflow_dispatch:
+    inputs:
+      release: {type: boolean, default: false, description: "Release VERSION if it has no tag yet (main only)"}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PIO_VERSION: "6.2.0"          # .github/upstreams.yaml
+
+jobs:
+  changes:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      release: ${{ steps.c.outputs.release }}
+      full: ${{ steps.c.outputs.full }}
+      host: ${{ steps.c.outputs.host }}
+      firmware: ${{ steps.c.outputs.firmware }}
+      lockfiles: ${{ steps.c.outputs.lockfiles }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {fetch-depth: 0, persist-credentials: false}
+      - id: c
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          RELEASE_INPUT: ${{ inputs.release }}
+        run: python3 .github/scripts/changes.py
+
+  # Versions, a compile check of every Python file, the desktop analyzer's self-test against synthetic watches,
+  # and the desktop side of device sync -- all under a minute.
+  quick:
+    needs: changes
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy pyyaml
+      - name: Versions and changelog
+        run: python3 .github/scripts/check_versions.py
+      - name: Compile check
+        run: python3 -m compileall -q watchgrapher tools esp32/tools esp32/host .github/scripts regression
+      - name: Analyzer self-test
+        run: python3 -m watchgrapher --selftest
+      - name: Device sync (desktop side)
+        run: python3 esp32/host/sync_check.py
+      - name: Dependency audit (requirements changed, or weekly)
+        if: needs.changes.outputs.lockfiles == 'true' || needs.changes.outputs.full == 'true'
+        run: pip install pip-audit && pip-audit -r requirements.txt
+
+  privacy:
+    needs: changes
+    if: github.event_name != 'push'
+    uses: Legal-Copy7045/project-standards/.github/workflows/privacy.yml@d2fcec8728f2702eb52df5a553baf2976ed6e5cf # v1.4.0
+
+  privacy-denylist:
+    needs: changes
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref_name == 'main')
+    uses: Legal-Copy7045/project-standards/.github/workflows/privacy.yml@d2fcec8728f2702eb52df5a553baf2976ed6e5cf # v1.4.0
+    with: {denylist: true}
+    secrets: inherit
+
+  secrets:
+    needs: changes
+    if: github.event_name != 'push'
+    uses: Legal-Copy7045/project-standards/.github/workflows/gitleaks.yml@d2fcec8728f2702eb52df5a553baf2976ed6e5cf # v1.4.0
+    with: {full-history: "${{ needs.changes.outputs.full == 'true' }}"}
+
+  # Slow group: the firmware's C++ DSP core against the desktop's Python analyzer, the streaming path against the
+  # whole-window path, and the USB audio descriptor parser.
+  host:
+    needs: changes
+    if: needs.changes.outputs.host == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "3.13"}
+      - run: pip install numpy scipy
+      - run: cmake -S esp32/host -B build/host && cmake --build build/host
+      - run: build/host/uac_test
+      - run: python esp32/host/compare.py build/host/wgcli
+      - run: python esp32/host/stream_check.py build/host/wgcli
+
+  # Slow group: both board variants build (and the installer site assembles) when the firmware changes.
+  firmware:
+    needs: changes
+    if: needs.changes.outputs.firmware == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "3.13"}
+      - name: Cache PlatformIO
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.platformio
+          key: pio-${{ runner.os }}-${{ hashFiles('esp32/platformio.ini') }}
+      - name: Cache PlatformIO (written by main and the weekly run only)
+        if: github.event_name != 'pull_request'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.platformio
+          key: pio-${{ runner.os }}-${{ hashFiles('esp32/platformio.ini') }}
+      - run: pip install "platformio==${PIO_VERSION}"
+      - name: Build both board variants
+        working-directory: esp32
+        run: pio run -e esp32s3 -e esp32s3-n8r8
+      - name: Assemble the installer site
+        run: |
+          python3 .github/scripts/make_site.py _site \
+            n16r8=esp32/.pio/build/esp32s3 n8r8=esp32/.pio/build/esp32s3-n8r8
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: firmware-test-build
+          retention-days: 3
+          path: |
+            _site/firmware/*.bin
+            _site/n8r8/firmware/*.bin
+
+  # ---- release path: a merged VERSION bump that has no tag yet --------------------------------------------------
+
+  release-build:
+    needs: [changes, privacy-denylist]
+    if: needs.changes.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "3.13"}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.platformio
+          key: pio-${{ runner.os }}-${{ hashFiles('esp32/platformio.ini') }}
+      - run: pip install "platformio==${PIO_VERSION}"
+      - name: Build both board variants
+        working-directory: esp32
+        run: pio run -e esp32s3 -e esp32s3-n8r8
+      - name: Assemble the installer site and the release files
+        run: |
+          python3 .github/scripts/make_site.py _site \
+            n16r8=esp32/.pio/build/esp32s3 n8r8=esp32/.pio/build/esp32s3-n8r8
+          v="$(tr -d '[:space:]' < VERSION)"
+          mkdir release-files
+          for f in _site/firmware/*.bin _site/n8r8/firmware/*.bin; do
+            b="$(basename "$f" .bin)"; cp "$f" "release-files/${b%.*}-$v.${b##*.}.bin"
+          done
+          ls -l release-files
+      - name: Attest the firmware (build provenance)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            _site/**/*.bin
+            release-files/*.bin
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: release-files, path: release-files/*.bin, retention-days: 3}
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with: {path: _site, retention-days: 3}
+
+  release:
+    needs: [changes, release-build]
+    if: needs.changes.outputs.release == 'true'
+    permissions:
+      contents: write
+    uses: Legal-Copy7045/project-standards/.github/workflows/release.yml@d2fcec8728f2702eb52df5a553baf2976ed6e5cf # v1.4.0
+    with:
+      title: "WatchGrapher"
+      artifact: release-files
+      assets: "dist/*.bin"
+
+  # The web installer and the devices' update check move to the new firmware only once it is released.
+  deploy-installer:
+    needs: [changes, release]
+    if: needs.changes.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  ci-result:
+    if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    needs: [changes, quick, privacy, privacy-denylist, secrets, host, firmware, release-build, release, deploy-installer]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTS"
+          if echo "$RESULTS" | grep -qE '"(failure|cancelled)"'; then echo "A needed job failed or was cancelled."; exit 1; fi

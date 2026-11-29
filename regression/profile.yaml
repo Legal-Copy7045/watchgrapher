@@ -1,0 +1,58 @@
+# The project's regression profile (project standard, STANDARD.md 3.1). The global /regression, /walkthrough and
+# /full-check skills read this file; nothing project-specific lives in the skills.
+name: WatchGrapher
+type: firmware              # the ESP32 pocket device; the desktop app ships from the same VERSION by git pull
+ui: false                   # the desktop app is Qt (no browser pages); see exceptions in .github/standard.yaml
+report_tz: Europe/London
+version_file: VERSION
+changelog: CHANGELOG.md
+security_tools: "pip-audit -r requirements.txt (CI quick when requirements change, and weekly), gitleaks, CodeQL weekly"
+roles: []
+
+stages:                     # standard names; each runs from the repository root
+  ci:
+    prefix: CI
+    commands:
+      - {key: versions, run: "python3 .github/scripts/check_versions.py"}
+      - {key: compile, run: "python3 -m compileall -q watchgrapher tools esp32/tools esp32/host .github/scripts regression"}
+      - {key: privacy, run: "BASE=origin/main HEAD=HEAD python3 .github/scripts/privacy_guard.py"}
+  unit:
+    prefix: UNIT
+    commands:
+      - {key: analyzer-selftest, run: "python3 -m watchgrapher --selftest"}
+      - {key: device-sync, run: "python3 esp32/host/sync_check.py"}
+  device:
+    prefix: DEV
+    commands:
+      - {key: host-build, run: "cmake -S esp32/host -B regression/out/host -DCMAKE_BUILD_TYPE=Release >/dev/null && cmake --build regression/out/host"}
+      - {key: usb-audio-parser, run: "regression/out/host/uac_test"}
+      - {key: dsp-vs-python, run: "python3 esp32/host/compare.py regression/out/host/wgcli"}
+      - {key: streaming-vs-window, run: "python3 esp32/host/stream_check.py regression/out/host/wgcli"}
+      # Both board variants; skipped where PlatformIO isn't installed (CI's firmware job always builds them).
+      - {key: firmware-build, run: "command -v pio >/dev/null || exit 77; cd esp32 && pio run -e esp32s3 -e esp32s3-n8r8", skip_exit: 77, timeout: 2400}
+  live:
+    prefix: LIVE
+    commands:
+      # Read-only: the published installer offers the newest release. Skipped when the site isn't reachable.
+      - {key: installer-version, run: "python3 regression/live.py", skip_exit: 77}
+  manual:
+    prefix: MAN
+
+# A release touching any of these (regexes over changed paths) needs a full check first (STANDARD.md 3.7): code that
+# guards updates, pairing and sync, Wi-Fi credentials, the device's web server, the installer, CI and the privacy
+# guard -- never layout, CSS, docs or tests.
+material_paths:
+  - '^\.github/workflows/'
+  - '^\.github/scripts/(privacy_guard|make_site)\.py$'
+  - '^watchgrapher/(devicesync|update|netmic)\.py$'
+  - '^esp32/src/(sync|improv|net|web|settings)\.(cpp|h)$'
+  - '^esp32/tools/(merge_device|factory_bin)\.py$'
+  - '^esp32/partitions'
+  - '^esp32/platformio\.ini$'
+
+reviewers:                  # one or two lines each: where this project's risk lives
+  bugs: "Risky paths: the firmware's streaming analysis (esp32/lib/wgdsp), USB audio host (esp32/src/usb_audio.cpp), engine run/power-reserve state, device sync on both sides, OTA update and Improv Wi-Fi provisioning."
+  claims: "Claims are in README.md (Phone portal security), esp32/README.md (sync, updates, hotspot) and CHANGELOG.md; see claims.yaml."
+  exposure: "LAN surface: the device's HTTP API (esp32/src/web.cpp), sync on ports 8478/8479 (watchgrapher/devicesync.py), the phone server (watchgrapher/netmic.py); build and deployment: .github/workflows, make_site.py, the Pages installer."
+  desktop: ""
+  phone: ""
