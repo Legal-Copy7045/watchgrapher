@@ -9,7 +9,7 @@ pyqtgraph>=0.13
 #                  but WebRTC is steadier on a marginal Wi-Fi link)
 # The rest of the app works without both.
 cryptography>=42
-aiortc>=1.6
+aiortc>=1.17.0
 
 # QR code for the Phone Portal URL. Pure Python -- no image library needed.
 qrcode>=7.4
