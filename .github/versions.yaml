@@ -1,0 +1,4 @@
+# Every other place the version lives; check_versions.py checks each equals VERSION (STANDARD.md 2.1).
+# The firmware reads VERSION itself at build time (esp32/tools/version.py), as does the web installer
+# (.github/scripts/make_site.py), so only the desktop app's constant is listed.
+- {file: watchgrapher/__init__.py, regex: '__version__ = "([^"]+)"'}

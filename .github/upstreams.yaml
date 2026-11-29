@@ -1,0 +1,5 @@
+# Versions Dependabot doesn't track (STANDARD.md 5): the weekly maintenance session checks each for a newer release.
+# source: pypi:<name> | npm:<name> | github:<owner>/<repo> (release tags) | docker:<image>
+- {name: PlatformIO Core, current: "6.2.0", source: "pypi:platformio", where: ".github/workflows/ci.yml (PIO_VERSION)"}
+- {name: PlatformIO espressif32 platform (Arduino-ESP32 2.0.17 / ESP-IDF 4.4), current: "6.9.0", source: "github:platformio/platform-espressif32", where: "esp32/platformio.ini (platform)"}
+- {name: ESP Web Tools, current: "10.4.0", source: "npm:esp-web-tools", where: ".github/scripts/make_site.py (ESP_WEB_TOOLS_VERSION + integrity)"}

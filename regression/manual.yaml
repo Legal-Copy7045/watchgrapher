@@ -1,0 +1,13 @@
+# What only a person can check. Record results: python3 regression/run.py manual <key> pass|fail --note "..."
+- key: install from the web installer
+  area: install
+  steps: [Open the installer page in Chrome or Edge, Connect the board on its USB port, Install, Enter Wi-Fi when asked, Open the device page from the link shown]
+- key: USB-C microphone measures a watch
+  area: audio
+  steps: [Power the board from the UART port, Plug the microphone into the USB port (5 V on VBUS), Choose USB in Settings, Hold a running watch to the mic, Check rate and beat error settle]
+- key: pair and sync with the desktop app
+  area: sync
+  steps: [Start the desktop app on the same network, Open Phone Portal, Pair from the device with the code shown, Add a watch on each side, Sync and check both appear on both]
+- key: over-the-air update
+  area: update
+  steps: [After a release, open Settings on the device, Check for update, Enter the hotspot password, Check the new version shows after restart]

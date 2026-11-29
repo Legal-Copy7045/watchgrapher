@@ -1,0 +1,18 @@
+# Feature -> the checks that cover it. match: regexes over "<stage>:<check key>".
+- feature: Desktop analyzer (rate, beat error, amplitude, bph)
+  match: ['^unit:analyzer-selftest$']
+- feature: Firmware DSP agrees with the desktop analyzer
+  match: ['^device:(host-build|dsp-vs-python|streaming-vs-window)$']
+- feature: USB-C microphone (USB Audio Class descriptors)
+  match: ['^device:usb-audio-parser$']
+  manual: [MAN-0002]
+- feature: Device sync with the desktop app
+  match: ['^unit:device-sync$']
+  manual: [MAN-0003]
+- feature: Firmware builds for both boards
+  match: ['^device:firmware-build$']
+- feature: Browser installer and over-the-air updates
+  match: ['^live:installer-version$']
+  manual: [MAN-0001, MAN-0004]
+- feature: Versions, privacy and build hygiene
+  match: ['^ci:(versions|compile|privacy)$']

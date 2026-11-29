@@ -1,0 +1,25 @@
+# Every security and privacy claim the project makes (standard section 3.4). code: globs of the files that keep it.
+- id: CLM-001
+  claim: Firmware updates over the air need the device's hotspot password.
+  where: [esp32/README.md]
+  code: ["esp32/src/web.cpp", "esp32/src/settings.cpp"]
+- id: CLM-002
+  claim: Device sync needs a one-use 6-digit pairing code shown on the desktop; afterwards only the paired device's token is accepted.
+  where: [esp32/README.md, README.md]
+  code: ["watchgrapher/devicesync.py", "esp32/src/sync.cpp"]
+- id: CLM-003
+  claim: Sync is add-only; nothing in the desktop collection is changed or removed.
+  where: [esp32/README.md, CHANGELOG.md]
+  code: ["watchgrapher/devicesync.py"]
+- id: CLM-004
+  claim: The web installer only offers released firmware, built and attested in CI, with ESP Web Tools vendored against a pinned hash.
+  where: [esp32/README.md, CHANGELOG.md]
+  code: [".github/workflows/ci.yml", ".github/scripts/make_site.py"]
+- id: CLM-005
+  claim: The Phone Portal is reachable only on the local network and needs its pairing code.
+  where: [README.md]
+  code: ["watchgrapher/netmic.py"]
+- id: CLM-006
+  claim: Nothing identifying the owner is committed (privacy guard on every pull request and push).
+  where: [CLAUDE.md]
+  code: [".github/scripts/privacy_guard.py"]

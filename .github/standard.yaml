@@ -1,0 +1,13 @@
+# The project standard this repository follows (github.com/Legal-Copy7045/project-standards).
+standard: 1.4.0
+profile: public            # public | private (only CodeQL upload and nothing else differs)
+weekly_slot: "Sun 03:47"   # STANDARD.md 1.6
+beyond:                    # more advanced than the baseline, kept on purpose
+  - {concept: "unit tests", what: "the firmware's C++ DSP core is cross-checked against the desktop's Python analyzer (esp32/host/compare.py), and the streaming path against the whole-window path (stream_check.py)"}
+  - {concept: "unit tests", what: "both sides of device sync are exercised end to end (esp32/host/sync_check.py)"}
+  - {concept: "release", what: "firmware build provenance attested; the web installer vendors ESP Web Tools against a pinned npm integrity hash and deploys only with a release"}
+  - {concept: "privacy", what: "the privacy guard also checks added lines in history and image location metadata"}
+exceptions:
+  - {rule: "2.3 firmware signing", reason: "ESP32 secure boot burns eFuses irreversibly on the owner's board; instead OTA needs the hotspot password and release binaries carry build-provenance attestations"}
+  - {rule: "3 walkthrough (ui: false)", reason: "the desktop app is Qt and the device's web UI is served by the board itself, so the browser walkthrough runner has nothing to sign in to in CI; real-board checks are in regression/manual.yaml"}
+  - {rule: "1.8 Dependabot covers every dependency", reason: "PlatformIO and its ESP32 platform have no Dependabot ecosystem; tracked in .github/upstreams.yaml for weekly maintenance"}

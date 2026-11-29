@@ -21,10 +21,10 @@ then the board sits in its bootloader: the log says *waiting for download*).
 The page then offers Wi-Fi setup to put the device on your network.
 Later updates: *Settings -> Check for updates* on the device.
 
-(The page is published by `.github/workflows/esp32.yml` from `main`. It needs
-GitHub Pages turned on once: repository *Settings -> Pages -> Source: GitHub
-Actions*. To publish a release with the binaries attached, run that workflow
-from the Actions tab with *release* ticked.)
+(The page is published by `.github/workflows/ci.yml` only when a merged
+`VERSION` bump is released: the same run builds and attests the firmware, tags
+`v<VERSION>` and attaches the binaries to the GitHub Release. It needs GitHub
+Pages turned on once: repository *Settings -> Pages -> Source: GitHub Actions*.)
 
 ## What it does
 
@@ -126,8 +126,8 @@ the only upload. The build also writes `firmware.factory.bin` (everything
 merged, flashed at offset 0 -- what the browser installer uses). Later updates
 can go over Wi-Fi: *Settings -> Update firmware* with
 `.pio/build/esp32s3/firmware.bin`; it asks for the hotspot password, so nobody
-else on a shared network can reflash the device. The version lives in
-`esp32/VERSION`.
+else on a shared network can reflash the device. The version lives in the
+repository's `VERSION` (shared with the desktop app).
 
 ## First use
 

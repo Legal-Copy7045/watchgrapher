@@ -63,7 +63,7 @@ def build_variant(out: Path, variant: str, build_dir: Path, version: str) -> Non
                     "path": f"firmware/{slug}.ota.bin",
                     "md5": hashlib.md5(ota.read_bytes()).hexdigest(),
                     "summary": f"{title} {version}",
-                    "release_url": f"{RELEASES}/tag/esp32-v{version}",
+                    "release_url": f"{RELEASES}/tag/v{version}",
                 },
             }
         ],
@@ -103,7 +103,7 @@ def vendor_esp_web_tools(out: Path) -> None:
 def main() -> None:
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    version = (REPO / "esp32" / "VERSION").read_text().strip()
+    version = (REPO / "VERSION").read_text().strip()
     for spec in sys.argv[2:]:
         variant, build_dir = spec.split("=", 1)
         build_variant(out, variant, Path(build_dir), version)
