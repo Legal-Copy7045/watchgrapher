@@ -1,7 +1,7 @@
 numpy>=2.5.5
 scipy>=1.10
 sounddevice>=0.5.6
-PySide6-Essentials>=6.12.0
+PySide6-Essentials>=6.12.1
 pyqtgraph>=0.13
 # For the phone / browser pickup:
 #   cryptography - serve HTTPS (phone browsers block the mic on plain HTTP)
