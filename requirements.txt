@@ -2,7 +2,7 @@ numpy>=2.5.5
 scipy>=1.18.1
 sounddevice>=0.5.6
 PySide6-Essentials>=6.12.1
-pyqtgraph>=0.13
+pyqtgraph>=0.14.0
 # For the phone / browser pickup:
 #   cryptography - serve HTTPS (phone browsers block the mic on plain HTTP)
 #   aiortc       - the WebRTC transport option (PCM over WebSocket needs neither,
