@@ -12,4 +12,4 @@ cryptography>=42
 aiortc>=1.17.2
 
 # QR code for the Phone Portal URL. Pure Python -- no image library needed.
-qrcode>=8.2
+qrcode>=8.3.1
