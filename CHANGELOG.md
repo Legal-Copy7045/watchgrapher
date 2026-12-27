@@ -3,6 +3,12 @@
 One version for the desktop app and the ESP32 firmware (`VERSION`). Newest first; the release notes for each
 version are its section here.
 
+## [0.54.1] - 2026-12-27
+
+### Changed
+- The ESP32 version's installer and firmware updates have their own address, `watchgrapher.suspicious-goose.com`. The
+  files are the same ones as before; the old address keeps working for devices that haven't updated yet.
+
 ## [0.54.0] - 2026-11-29
 
 ### Added
