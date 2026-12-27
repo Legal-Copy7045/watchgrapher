@@ -7,7 +7,7 @@ import sys
 import urllib.error
 import urllib.request
 
-SITE = "https://legal-copy7045.github.io/watchgrapher/manifest.json"
+SITE = "https://watchgrapher.suspicious-goose.com/manifest.json"
 
 try:
     with urllib.request.urlopen(SITE, timeout=15) as r:

@@ -12,7 +12,7 @@ format, so they move between the two.
 
 ## Install from your browser
 
-Open **https://legal-copy7045.github.io/watchgrapher/** in Chrome or Edge on a
+Open **https://watchgrapher.suspicious-goose.com/** in Chrome or Edge on a
 computer, plug the board in (the `USB` port needs no driver; a `UART` port with
 a CH340 chip often fails to start an install) and click **Install**. If it says
 *Failed to initialize*, hold `BOOT`, tap `RST`, release `BOOT` and click Install

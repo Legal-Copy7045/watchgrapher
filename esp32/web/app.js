@@ -975,7 +975,7 @@ $("#btnFactory").addEventListener("click", async () => {
 // Firmware updates from the published installer site. Needs a browser with
 // internet access (a computer on the same network as the device, or a phone
 // whose mobile data is on while it is joined to the hotspot).
-const SITE = "https://legal-copy7045.github.io/watchgrapher/";
+const SITE = "https://watchgrapher.suspicious-goose.com/";
 const verNum = (v) => String(v || "0").split(/[.-]/).map((x) => parseInt(x, 10) || 0);
 function newer(a, b) {
   const x = verNum(a), y = verNum(b);
