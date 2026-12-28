@@ -92,6 +92,15 @@ button.on { background: var(--good); border-color: var(--good); color: #fff; }
 canvas.chart { width: 100%; height: 170px; display: block; }
 canvas.chart.tall { height: 300px; }
 canvas.chart.short { height: 90px; }
+.tracebox { position: relative; }
+.traceidle { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; color: var(--muted); }
+.traceidle[hidden] { display: none; }
+.updbox { position: relative; border: 1px solid var(--line); border-radius: 10px; padding: 12px 100px 12px 12px; min-height: 74px; }
+.updbox svg { position: absolute; right: 12px; bottom: 0; width: 68px; height: 64px; }
+.updbox svg[hidden] { display: none; }
+/* A faint light edge, so the black hat shows on the dark theme. */
+.traceidle svg, .updbox svg { filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, .75)); }
+.traceidle svg { height: 62%; max-width: 100%; margin-bottom: 6px; }
 .legend { color: var(--muted); margin-top: 4px; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 4px 0 8px; }
 .dot.c1 { background: var(--c1); } .dot.c2 { background: var(--c2); } .dot.c3 { background: var(--c3); }
