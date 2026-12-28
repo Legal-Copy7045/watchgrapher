@@ -254,6 +254,7 @@ function renderStatus(st) {
   b.textContent = listening ? "Listening" : "Listen";
   b.classList.toggle("on", listening);
   b.classList.toggle("primary", !listening);
+  traceIdle();
   const lvl = Math.max(0, Math.min(1, (st.level + 60) / 60));
   const bar = $("#meterBar");
   bar.style.width = st.capturing ? (lvl * 100).toFixed(0) + "%" : "0";
@@ -360,7 +361,13 @@ function redrawMeasure() {
   ].map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
 }
 
+// The goose waits in the empty trace: gone while listening, and once there's a trace to look at.
+function traceIdle() {
+  $("#traceIdle").hidden = !lastState || lastState.listening || !!(lastM && lastM.trace && lastM.trace.length);
+}
+
 function drawTrace(m) {
+  traceIdle();
   const win = +$("#traceWin").value;
   const tr = m.trace || [];
   const wrap = (d) => ((((d + win / 2) % win) + win) % win) - win / 2;
@@ -984,12 +991,16 @@ function newer(a, b) {
 }
 $("#btnUpdCheck").addEventListener("click", async () => {
   const info = $("#updInfo");
+  // The goose keeps an eye on the box, except when a check or download has failed.
+  const goose = (on) => $("#updGoose").toggleAttribute("hidden", !on);
+  goose(true);
   info.textContent = "Checking...";
   const base = SITE + (settings.variant === "n8r8" ? "n8r8/" : "");
   let man;
   try {
     man = await (await fetch(base + "manifest.json", { cache: "no-store" })).json();
   } catch {
+    goose(false);
     info.textContent = "Couldn't reach the update site -- this browser needs internet access.";
     return;
   }
@@ -1006,6 +1017,7 @@ $("#btnUpdCheck").addEventListener("click", async () => {
     uploadFirmware(new File([bin], "firmware.bin"));
     info.textContent = "Installing...";
   } catch {
+    goose(false);
     info.textContent = "Download failed.";
   }
 });
